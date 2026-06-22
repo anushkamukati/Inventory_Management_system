@@ -2,7 +2,7 @@
 
 A full-stack web application for managing **products**, **customers**, **orders**, and **inventory tracking**. Built with FastAPI, React, PostgreSQL, and Docker.
 
-**Author:** Anushka Mukati  
+
 **Stack:** Python FastAPI · React 18 (Vite) · PostgreSQL 15 · Docker Compose
 
 ---
