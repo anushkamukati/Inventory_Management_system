@@ -2,7 +2,7 @@
 
 Full-stack web application for managing products, customers, orders, and inventory. Features real-time stock tracking, inventory validation, automatic stock updates, order management, and Docker-based deployment with seamless frontend-backend integration.
 
-**Author:** Anushka Mukati  
+
 **Stack:** Python FastAPI · React 18 (Vite) · PostgreSQL 15 · Docker Compose
 
 ---
