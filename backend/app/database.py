@@ -10,10 +10,12 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://user:password@db:5432/inventory_db",
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL environment variable is required. "
+        "Copy .env.example to .env for local/Docker setup."
+    )
 
 # Render / Heroku emit "postgres://" which SQLAlchemy 2.x rejects
 if DATABASE_URL.startswith("postgres://"):

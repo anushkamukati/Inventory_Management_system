@@ -9,8 +9,11 @@ FastAPI application entry point.
 import os
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+load_dotenv()
 
 from .database import Base, engine
 from .routers import customers, dashboard, orders, products
@@ -47,3 +50,9 @@ app.include_router(products.router, prefix="/api/products", tags=["products"])
 app.include_router(customers.router, prefix="/api/customers", tags=["customers"])
 app.include_router(orders.router, prefix="/api/orders", tags=["orders"])
 app.include_router(dashboard.router, prefix="/api", tags=["dashboard"])
+
+
+@app.get("/health")
+def health_check():
+    """Health check for deployment platforms (Render, Docker, etc.)."""
+    return {"status": "ok"}

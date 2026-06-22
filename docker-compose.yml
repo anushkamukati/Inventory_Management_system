@@ -25,7 +25,8 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      # Always use Docker service name "db" (avoids shell DATABASE_URL override)
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
     ports:
       - "8000:8000"

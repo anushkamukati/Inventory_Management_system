@@ -1,9 +1,21 @@
 # Inventory & Order Management System
 
-Full-stack web application for managing products, customers, orders, and inventory. Features real-time stock tracking, inventory validation, automatic stock updates, order management, and Docker-based deployment with seamless frontend-backend integration.
+A full-stack web application for managing **products**, **customers**, **orders**, and **inventory tracking**. Built with FastAPI, React, PostgreSQL, and Docker.
 
 **Author:** Anushka Mukati  
 **Stack:** Python FastAPI · React 18 (Vite) · PostgreSQL 15 · Docker Compose
+
+---
+
+## Features
+
+- **Product management** — create, edit, delete, bulk CSV import
+- **Customer management** — create, list, delete with unique email validation
+- **Order management** — place orders, view details, update status, cancel orders
+- **Inventory tracking** — real-time stock levels with low-stock alerts on dashboard
+- **Business rules** — unique SKUs, unique emails, stock validation, automatic stock updates
+- **Dockerized** — multi-container setup with Docker Compose (db + backend + frontend)
+- **Deployment ready** — Render (backend), Vercel (frontend), Docker Hub
 
 ---
 
@@ -17,14 +29,20 @@ cp .env.example .env        # Windows: copy .env.example .env
 docker compose up --build
 ```
 
-| Service    | URL                       |
-|------------|---------------------------|
-| Frontend   | http://localhost:3000     |
-| Backend    | http://localhost:8000     |
-| API Docs   | http://localhost:8000/docs |
-| PostgreSQL | localhost:5432            |
+| Service    | URL                          |
+|------------|------------------------------|
+| Frontend   | http://localhost:3000        |
+| Backend    | http://localhost:8000        |
+| API Docs   | http://localhost:8000/docs   |
+| Health     | http://localhost:8000/health |
+| PostgreSQL | localhost:5432               |
 
 > In Docker, nginx proxies all `/api` requests to the backend automatically.
+
+**Stop the app:**
+```bash
+docker compose down
+```
 
 ---
 
@@ -42,7 +60,7 @@ docker compose up --build
 
 ### Local development (without Docker)
 
-Use **Python 3.11–3.13** for the backend. Python 3.14 is not fully supported by all dependencies on Windows.
+Use **Python 3.11–3.13** for the backend. Python 3.14 is not fully supported on Windows.
 
 **Terminal 1 — database only:**
 ```powershell
@@ -75,22 +93,25 @@ Open http://localhost:3000
 ```
 ├── backend/
 │   ├── app/
-│   │   ├── main.py          # FastAPI app, CORS, dashboard
+│   │   ├── main.py          # FastAPI app, CORS, health check
 │   │   ├── database.py      # SQLAlchemy engine & session
 │   │   ├── models.py        # Product, Customer, Order, OrderItem
 │   │   ├── schemas.py       # Pydantic schemas
-│   │   └── routers/         # products, customers, orders
+│   │   └── routers/         # products, customers, orders, dashboard
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/           # Dashboard, Products, Customers, Orders, etc.
-│   │   ├── components/      # Navbar, forms
+│   │   ├── pages/           # Dashboard, Products, Customers, Orders
+│   │   ├── components/      # Navbar, forms, shared UI
 │   │   └── api/client.js    # Axios API client
 │   ├── Dockerfile
-│   └── nginx.conf
+│   ├── nginx.conf
+│   └── vercel.json
 ├── docker-compose.yml
+├── render.yaml
 ├── .env.example
+├── SUBMISSION.md
 └── README.md
 ```
 
@@ -98,22 +119,25 @@ Open http://localhost:3000
 
 ## API Endpoints
 
-| Method | Endpoint               | Description                              |
-|--------|------------------------|------------------------------------------|
-| GET    | `/api/dashboard`       | Stats + low-stock products (≤ 5 units)   |
-| POST   | `/api/products/`       | Create product (409 on duplicate SKU)    |
-| GET    | `/api/products/`       | List all products                        |
-| GET    | `/api/products/{id}`   | Get product by ID (404 if missing)       |
-| PUT    | `/api/products/{id}`   | Update product (409 on duplicate SKU)    |
-| DELETE | `/api/products/{id}`   | Delete product                           |
-| POST   | `/api/customers/`      | Create customer (409 on duplicate email) |
-| GET    | `/api/customers/`      | List all customers                       |
-| GET    | `/api/customers/{id}`  | Get customer by ID (404 if missing)      |
-| DELETE | `/api/customers/{id}`  | Delete customer                          |
-| POST   | `/api/orders/`         | Create order (deducts stock)             |
-| GET    | `/api/orders/`         | List all orders with customer + count    |
-| GET    | `/api/orders/{id}`     | Full order detail with line items        |
-| DELETE | `/api/orders/{id}`     | Cancel order AND restore stock           |
+| Method | Endpoint                    | Description                                   |
+|--------|-----------------------------|-----------------------------------------------|
+| GET    | `/health`                   | Health check for deployment                   |
+| GET    | `/api/dashboard`            | Stats + low-stock products (≤ 5 units)        |
+| POST   | `/api/products`             | Create product (409 on duplicate SKU)         |
+| POST   | `/api/products/bulk`        | Bulk import products from CSV                 |
+| GET    | `/api/products`             | List all products                             |
+| GET    | `/api/products/{id}`        | Get product by ID (404 if missing)            |
+| PUT    | `/api/products/{id}`        | Update product (409 on duplicate SKU)         |
+| DELETE | `/api/products/{id}`        | Delete product                                |
+| POST   | `/api/customers`            | Create customer (409 on duplicate email)      |
+| GET    | `/api/customers`            | List all customers                            |
+| GET    | `/api/customers/{id}`       | Get customer by ID (404 if missing)           |
+| DELETE | `/api/customers/{id}`       | Delete customer (restores stock from orders)  |
+| POST   | `/api/orders`               | Create order (deducts stock)                  |
+| GET    | `/api/orders`               | List all orders with customer + item count    |
+| GET    | `/api/orders/{id}`          | Full order detail with line items             |
+| PATCH  | `/api/orders/{id}/status`   | Update order status                           |
+| DELETE | `/api/orders/{id}`          | Cancel order and restore stock                |
 
 ---
 
@@ -122,11 +146,29 @@ Open http://localhost:3000
 1. **Unique SKU** — duplicate SKUs return `409 Conflict`
 2. **Unique email** — duplicate customer emails return `409 Conflict`
 3. **Stock validation** — orders fail with `400` if stock is insufficient
-4. **Atomic stock deduction** — stock is deducted inside a DB transaction
+4. **Automatic stock reduction** — stock is deducted when an order is placed
 5. **Price snapshot** — `unit_price` is captured at order time
 6. **Auto-calculated total** — `total_amount = Σ(unit_price × quantity)`
-7. **Stock restoration** — cancelling an order restores stock for every item
+7. **Stock restoration** — cancelling an order or deleting a customer restores stock
 8. **Low stock threshold** — dashboard flags products with `quantity_in_stock ≤ 5`
+
+---
+
+## Assessment Requirements
+
+| Requirement              | Status |
+|--------------------------|--------|
+| FastAPI backend          | Done   |
+| React frontend           | Done   |
+| PostgreSQL database      | Done   |
+| Unique SKUs & emails     | Done   |
+| Inventory validation     | Done   |
+| Automatic stock updates  | Done   |
+| Docker + Docker Compose  | Done   |
+| Environment variables    | Done   |
+| Free hosting deployment  | Ready  |
+
+> Full submission checklist and deploy steps: [SUBMISSION.md](SUBMISSION.md)
 
 ---
 
@@ -153,31 +195,43 @@ git push -u origin main
 
 ### Backend → Render
 
+**Option A — Blueprint (recommended):** Deploy using `render.yaml` (Render → New → Blueprint).
+
+**Option B — Manual:**
 1. Push repo to GitHub
 2. Create a **Web Service** on Render:
    - **Root directory:** `backend`
    - **Build command:** `pip install -r requirements.txt`
    - **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health check path:** `/health`
 3. Add a **PostgreSQL** database on Render
 4. Set environment variables:
    - `DATABASE_URL` — Render Postgres connection string
-   - `ALLOWED_ORIGINS` — your frontend URL
+   - `ALLOWED_ORIGINS` — your Vercel frontend URL
 
 ### Frontend → Vercel
 
-1. Import the repo on Vercel
+1. Import the repo on [vercel.com](https://vercel.com)
 2. Set **Root directory:** `frontend`, **Build:** `npm run build`, **Output:** `dist`
 3. Set `VITE_API_URL` to your Render backend URL
+4. `frontend/vercel.json` handles SPA routing for `/products`, `/orders`, etc.
 
 ### Docker Hub
 
 ```bash
-docker build -t anushkamukati/inventory-backend ./backend
-docker push anushkamukati/inventory-backend
+docker login
 
-docker build -t anushkamukati/inventory-frontend ./frontend
-docker push anushkamukati/inventory-frontend
+docker build -t anushkamukati/inventory-backend:latest ./backend
+docker push anushkamukati/inventory-backend:latest
+
+docker build -t anushkamukati/inventory-frontend:latest ./frontend
+docker push anushkamukati/inventory-frontend:latest
 ```
+
+| Image    | Docker Hub Link |
+|----------|-----------------|
+| Backend  | https://hub.docker.com/r/anushkamukati/inventory-backend |
+| Frontend | https://hub.docker.com/r/anushkamukati/inventory-frontend |
 
 ---
 
@@ -190,4 +244,10 @@ docker push anushkamukati/inventory-frontend
 | `POSTGRES_PASSWORD` | db       | PostgreSQL password                         |
 | `POSTGRES_DB`       | db       | PostgreSQL database name                    |
 | `ALLOWED_ORIGINS`   | backend  | Comma-separated CORS origins (default: `*`) |
-| `VITE_API_URL`      | frontend | Backend URL (baked at build time)         |
+| `VITE_API_URL`      | frontend | Backend URL (baked at build time)           |
+
+---
+
+## License
+
+This project was built as an assessment submission for an Inventory & Order Management System.
