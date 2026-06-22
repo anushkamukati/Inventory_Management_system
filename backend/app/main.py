@@ -33,9 +33,19 @@ app = FastAPI(
 )
 
 # ── CORS ─────────────────────────────────────────────────────────────────────
-# ALLOWED_ORIGINS: comma-separated list, e.g. "http://localhost:3000,https://app.example.com"
-raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
-allowed_origins = [o.strip() for o in raw_origins.split(",")]
+raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+
+# If ALLOWED_ORIGINS is not set or contains wildcard *, map it to safe default domains
+if not allowed_origins or "*" in allowed_origins:
+    allowed_origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://inventory-management-system-fronten-eta.vercel.app",
+    ]
+else:
+    if "https://inventory-management-system-fronten-eta.vercel.app" not in allowed_origins:
+        allowed_origins.append("https://inventory-management-system-fronten-eta.vercel.app")
 
 app.add_middleware(
     CORSMiddleware,
